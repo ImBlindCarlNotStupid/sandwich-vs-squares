@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171329">
+<title>Sandwich vs. Squares</title>
+<style>
+:root{color-scheme:dark;--ink:#fff8e8;--muted:#c4bdd8;--pink:#ff6f91;--gold:#ffd166;--mint:#8ce6c0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#49345f 0,#211b38 45%,#12101f 100%);color:var(--ink);font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;display:grid;place-items:center;padding:22px}
+main{width:min(900px,100%)}header{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:0 0 14px;flex-wrap:wrap}h1{font-size:clamp(2rem,5vw,3.4rem);line-height:.95;margin:0;letter-spacing:-.06em}h1 span{color:var(--gold)}.tag{color:var(--muted);margin:8px 0 0;font-size:.95rem}
+.stats{display:flex;gap:10px}.stat{background:#ffffff12;border:1px solid #ffffff20;border-radius:14px;padding:9px 14px;min-width:86px;text-align:center}.stat small{display:block;color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.12em}.stat strong{font-size:1.35rem}
+.frame{background:#100e1c;border:2px solid #ffffff22;border-radius:22px;padding:10px;box-shadow:0 24px 80px #0008}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;background:#201d35;touch-action:none}
+.below{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:14px 2px 0;flex-wrap:wrap;color:var(--muted);font-size:.9rem}.keys{color:var(--ink)}kbd{display:inline-block;background:#ffffff18;border:1px solid #ffffff35;border-radius:6px;padding:2px 7px;font:inherit;font-size:.8rem}
+button{border:0;border-radius:999px;background:var(--gold);color:#24182d;font-weight:800;padding:10px 18px;font-size:.9rem;cursor:pointer;box-shadow:0 4px 0 #b77b38}button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:active{transform:translateY(2px);box-shadow:0 2px 0 #b77b38}
+.note{text-align:center;color:#938ba9;font-size:.78rem;margin:16px 0 0}
+@media(max-width:560px){body{padding:12px}.stats{width:100%}.stat{flex:1}.below{justify-content:center;text-align:center}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>SANDWICH <span>VS.</span> SQUARES</h1><p class="tag">A very important lunch-time arcade adventure.</p></div><div class="stats"><div class="stat"><small>Score</small><strong id="score">0</strong></div><div class="stat"><small>Best</small><strong id="best">0</strong></div><div class="stat"><small>Level</small><strong id="level">1</strong></div></div></header>
+<div class="frame"><canvas id="game" width="960" height="540" aria-label="Game arena. Move the sandwich to eat the squares."></canvas></div>
+<div class="below"><div class="keys">Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> · On mobile, drag on the arena.</div><button id="restart">New game</button></div>
+<p class="note">100% original sandwich-powered fun. No famous characters, logos, or borrowed art.</p>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),levelEl=document.getElementById('level');
+const W=canvas.width,H=canvas.height;
+let keys={},player,squares,particles,score,level,over,started,last=0,best=0;
+try{best=Number(localStorage.getItem('svs-best')||0)}catch{} bestEl.textContent=best;
+const rand=(a,b)=>a+Math.random()*(b-a);
+function reset(){score=0;level=1;over=false;started=false;player={x:W/2,y:H/2,r:25,speed:310,face:0};squares=[];particles=[];for(let i=0;i<8;i++)spawn();updateHud()}
+function spawn(){let x,y;do{x=rand(55,W-55);y=rand(55,H-55)}while(player&&Math.hypot(x-player.x,y-player.y)<130);squares.push({x,y,size:rand(23,34),rot:rand(0,Math.PI),speed:rand(20,55)+level*4,phase:rand(0,7),hue:rand(0,360)})}
+function updateHud(){scoreEl.textContent=score;levelEl.textContent=level;bestEl.textContent=best}
+function burst(x,y,hue){for(let i=0;i<12;i++){let a=rand(0,Math.PI*2),v=rand(55,210);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.3,.65),max:.65,hue})}}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function drawSandwich(){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.face);
+ctx.shadowColor='#0008';ctx.shadowBlur=15;ctx.shadowOffsetY=7;
+roundRect(-28,-20,56,40,16);ctx.fillStyle='#e9a84f';ctx.fill();ctx.shadowColor='transparent';
+roundRect(-25,-13,50,25,10);ctx.fillStyle='#79c66b';ctx.fill();
+roundRect(-26,-6,52,17,8);ctx.fillStyle='#a83f46';ctx.fill();
+roundRect(-28,-20,56,23,15);ctx.fillStyle='#f8d58b';ctx.fill();ctx.strokeStyle='#b9763e';ctx.lineWidth=3;ctx.stroke();
+for(let i=0;i<5;i++){ctx.fillStyle='#fff1bc';ctx.beginPath();ctx.ellipse(rand(-19,19),rand(-15,-5),2.5,1.4,rand(-1,1),0,Math.PI*2);ctx.fill()}
+ctx.fillStyle='#38243b';ctx.beginPath();ctx.arc(9,-3,2.5,0,Math.PI*2);ctx.arc(18,-3,2.5,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle='#38243b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(14,2,5,.15,Math.PI-.15);ctx.stroke();ctx.restore()}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#201d35';ctx.fillRect(0,0,W,H);
+ctx.strokeStyle='#ffffff0b';ctx.lineWidth=1;for(let x=0;x<W;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+for(const s of squares){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.rot);ctx.shadowColor='hsla('+s.hue+',90%,65%,.55)';ctx.shadowBlur=18;roundRect(-s.size/2,-s.size/2,s.size,s.size,5);ctx.fillStyle='hsl('+s.hue+',78%,64%)';ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff9';ctx.lineWidth=3;ctx.stroke();ctx.restore()}
+for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle='hsl('+p.hue+',90%,70%)';ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+drawSandwich();
+if(!started&&!over){panel('READY, SET, LUNCH!','Move with WASD or arrow keys. Eat every square!','Press any movement key to start')}
+if(over){panel('LUNCH COMPLETE!','Final score: '+score+' · The squares have been thoroughly munched.','Press New game to play again')}
+}
+function panel(title,sub,foot){ctx.fillStyle='#100e1cbb';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ffd166';ctx.font='bold 42px system-ui';ctx.fillText(title,W/2,H/2-30);ctx.fillStyle='#fff8e8';ctx.font='20px system-ui';ctx.fillText(sub,W/2,H/2+12);ctx.fillStyle='#c4bdd8';ctx.font='16px system-ui';ctx.fillText(foot,W/2,H/2+52)}
+function step(dt){if(!started||over)return;let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);if(dx||dy){let l=Math.hypot(dx,dy);dx/=l;dy/=l;player.x+=dx*player.speed*dt;player.y+=dy*player.speed*dt;player.face=Math.atan2(dy,dx)}
+player.x=Math.max(30,Math.min(W-30,player.x));player.y=Math.max(30,Math.min(H-30,player.y));
+for(let i=squares.length-1;i>=0;i--){let s=squares[i];s.rot+=dt*(.5+level*.05);s.phase+=dt;let vx=player.x-s.x,vy=player.y-s.y,d=Math.hypot(vx,vy)||1;s.x-=vx/d*s.speed*dt*.22;s.y-=vy/d*s.speed*dt*.22;if(Math.hypot(player.x-s.x,player.y-s.y)<player.r+s.size*.45){burst(s.x,s.y,s.hue);squares.splice(i,1);score+=10;let next=1+Math.floor(score/100);if(next>level){level=next;player.speed+=8}spawn();updateHud()}}
+for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;p.life-=dt;if(p.life<=0)particles.splice(i,1)}
+}
+function loop(t){let dt=Math.min((t-last)/1000||0,.04);last=t;step(dt);draw();requestAnimationFrame(loop)}
+window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[k]=true;if(!started&&!over&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(k))started=true});
+window.addEventListener('keyup',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
+let pointer=false;canvas.addEventListener('pointerdown',e=>{pointer=true;canvas.setPointerCapture(e.pointerId);started=true;movePointer(e)});canvas.addEventListener('pointermove',e=>{if(pointer)movePointer(e)});canvas.addEventListener('pointerup',()=>pointer=false);canvas.addEventListener('pointercancel',()=>pointer=false);
+function movePointer(e){let r=canvas.getBoundingClientRect();let tx=(e.clientX-r.left)/r.width*W,ty=(e.clientY-r.top)/r.height*H;let dx=tx-player.x,dy=ty-player.y,d=Math.hypot(dx,dy);if(d>8){player.face=Math.atan2(dy,dx);player.x+=dx*.18;player.y+=dy*.18}}
+document.getElementById('restart').addEventListener('click',()=>{reset()});
+reset();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
